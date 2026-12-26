@@ -1,0 +1,44 @@
+name: Community checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite, curl
+          coverage: none
+      - run: find app bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php bin/check.php && php tests/run.php && python3 tests/http_check.py
+      - if: matrix.php == '8.4'
+        run: |
+          python3 -m venv /tmp/community-tests
+          . /tmp/community-tests/bin/activate
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          SHOTS=1 python tests/browser.py
+      - if: matrix.php == '8.4'
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots
+          path: docs/*.png
+          if-no-files-found: error
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose up --build -d
+      - run: curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8080/ | grep 'Create your workspace'
+      - if: always()
+        run: docker compose down

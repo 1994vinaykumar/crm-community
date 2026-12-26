@@ -1,0 +1,13 @@
+**
+!app/
+!app/**
+!public/
+!public/**
+!bin/
+!bin/**
+!LICENSE
+**/config.php
+**/.env*
+**/*.sqlite*
+**/*.bak
+**/.DS_Store

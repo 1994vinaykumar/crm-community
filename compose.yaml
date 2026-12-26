@@ -1,0 +1,13 @@
+services:
+  crm:
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - community_data:/srv/community/var
+    environment:
+      - CRM_SETUP_KEY
+      - CRM_HTTPS
+    restart: unless-stopped
+volumes:
+  community_data:
